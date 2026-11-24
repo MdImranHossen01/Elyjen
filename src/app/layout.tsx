@@ -18,7 +18,7 @@ import FacebookPixel from "./components/FacebookPixel";
 import TikTokPixel from "./components/TikTokPixel";
 import SubscriptionBlocker from "./components/SubscriptionBlocker";
 import { headers } from "next/headers";
-import { getCachedSettings } from "@/lib/data-fetching";
+import { getCachedSettings, getCachedCategories } from "@/lib/data-fetching";
 
 
 const geistSans = Geist({
@@ -148,9 +148,15 @@ export default async function RootLayout({
   const headersList = await headers();
   const hostname = headersList.get('host') || 'localhost';
   const pathname = headersList.get('x-pathname') || '';
-  let settings = null;
+  let settings: any = null;
   try {
-    settings = await getCachedSettings(hostname);
+    const [rawSettings, cachedCategories] = await Promise.all([
+      getCachedSettings(hostname),
+      getCachedCategories(hostname),
+    ]);
+    settings = rawSettings
+      ? { ...rawSettings, categories: cachedCategories || [] }
+      : { categories: cachedCategories || [] };
   } catch (error) {
     console.error('Error in RootLayout loading settings:', error);
   }
