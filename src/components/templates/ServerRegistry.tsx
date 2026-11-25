@@ -1,3 +1,5 @@
+import dynamic from 'next/dynamic';
+
 const FooterV1 = dynamic(() => import('./footers/FooterV1'));
 const FooterV2 = dynamic(() => import('./footers/FooterV2'));
 const FooterV3 = dynamic(() => import('./footers/FooterV3'));
