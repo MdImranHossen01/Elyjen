@@ -32,6 +32,8 @@ export async function generateStaticParams() {
   }
 }
 
+export const revalidate = 31536000;
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const domain = await getTenantDomain();
@@ -43,7 +45,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const [product, settings] = await Promise.all([
     getProduct(domain, slug),
-    getCachedSettings(hostname)
+    getCachedSettings()
   ]);
   if (!product) return { title: 'Product Not Found' };
 
@@ -101,7 +103,7 @@ export default async function ProductDetailsPage({ params }: { params: Promise<{
 
   const [product, settings] = await Promise.all([
     getProduct(domain, slug),
-    getCachedSettings(hostname)
+    getCachedSettings()
   ]);
 
   if (!product) {

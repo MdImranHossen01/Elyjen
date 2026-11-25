@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import { useSession } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
 import { ShieldAlert, MessageCircle, Globe } from 'lucide-react';
 
@@ -10,6 +11,8 @@ interface SubscriptionBlockerProps {
 }
 
 export default function SubscriptionBlocker({ brandName, expiryDate }: SubscriptionBlockerProps) {
+  const { data: session } = useSession();
+  if ((session?.user as any)?.role === 'super_admin') return null;
   const pathname = (usePathname() || '').toLowerCase();
   const isAdminRoute = pathname.startsWith('/admin');
   const isAuthRoute =

@@ -1,4 +1,3 @@
-import { headers } from 'next/headers';
 import { Suspense } from 'react';
 import { getCachedProducts, getCachedCategories, getCachedSettings } from '@/lib/data-fetching';
 import { getTenantDomain } from '@/lib/tenant';
@@ -8,12 +7,16 @@ import { ShopListingSelector } from '@/components/templates/ServerRegistry';
 import { Metadata } from 'next';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const headersList = await headers();
-  const hostname = headersList.get('host') || 'localhost';
-  const settings = await getCachedSettings(hostname);
+  const settings = await getCachedSettings();
   const brandName = settings?.brandName || 'ELYJEN';
-  const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-  const baseUrl = `${protocol}://${hostname}`;
+  const rawSiteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXTAUTH_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : 'http://localhost:3000');
+  const baseUrl = rawSiteUrl.startsWith('http') ? rawSiteUrl : `https://${rawSiteUrl}`;
 
   return {
     title: `Shop | ${brandName}`,
@@ -35,14 +38,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ShopPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const domain = await getTenantDomain();
-  const headersList = await headers();
-  const hostname = headersList.get('host') || 'localhost';
 
   // Fetch initial data on the server with caching
   const [initialProducts, initialCategories, settings] = await Promise.all([
     getCachedProducts(domain, {}, 1000), // Pass domain
     getCachedCategories(domain), // Pass domain
-    getCachedSettings(hostname)
+    getCachedSettings()
   ]);
 
   const style = settings?.uiTemplates?.shopListing || 'v1';

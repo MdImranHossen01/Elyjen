@@ -14,11 +14,8 @@ import DeveloperLogo from '@/components/ui/developerlogo';
 
 async function getGlobalSettings() {
   try {
-    const { headers } = await import('next/headers');
-    const headersList = await headers();
-    const hostname = headersList.get('host') || 'localhost';
     const { getCachedSettings } = await import('@/lib/data-fetching');
-    return await getCachedSettings(hostname);
+    return await getCachedSettings();
   } catch (error) {
     console.error('Error fetching settings for footer:', error);
     return null;

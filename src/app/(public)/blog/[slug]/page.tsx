@@ -1,5 +1,4 @@
 import { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getCachedBlogBySlug, getCachedSettings } from '@/lib/data-fetching';
 import { getTenantDomain } from '@/lib/tenant';
@@ -27,17 +26,23 @@ async function getBlog(domain: string, slug: string) {
   return getCachedBlogBySlug(domain, slug);
 }
 
+export const revalidate = 31536000;
+
 export async function generateMetadata({ params }: BlogDetailProps): Promise<Metadata> {
   const { slug } = await params;
   const domain = await getTenantDomain();
-  const headersList = await headers();
-  const hostname = headersList.get('host') || 'localhost';
-  const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-  const baseUrl = `${protocol}://${hostname}`;
+  const rawSiteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXTAUTH_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : 'http://localhost:3000');
+  const baseUrl = rawSiteUrl.startsWith('http') ? rawSiteUrl : `https://${rawSiteUrl}`;
 
   const [blog, settings] = await Promise.all([
     getBlog(domain, slug),
-    getCachedSettings(hostname)
+    getCachedSettings()
   ]);
 
   if (!blog) return { title: 'Blog Not Found' };
@@ -70,12 +75,10 @@ export async function generateMetadata({ params }: BlogDetailProps): Promise<Met
 export default async function BlogDetailPage({ params }: BlogDetailProps) {
   const { slug } = await params;
   const domain = await getTenantDomain();
-  const headersList = await headers();
-  const hostname = headersList.get('host') || 'localhost';
 
   const [blog, settings] = await Promise.all([
     getBlog(domain, slug),
-    getCachedSettings(hostname)
+    getCachedSettings()
   ]);
 
   if (!blog) notFound();

@@ -1,16 +1,19 @@
 import { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { getCachedBlogs, getCachedSettings } from '@/lib/data-fetching';
 import { getTenantDomain } from '@/lib/tenant';
 import { BlogListingSelector } from '@/components/templates/ServerRegistry';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const headersList = await headers();
-  const hostname = headersList.get('host') || 'localhost';
-  const settings = await getCachedSettings(hostname);
+  const settings = await getCachedSettings();
   const brandName = settings?.brandName || 'ELYJEN';
-  const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-  const baseUrl = `${protocol}://${hostname}`;
+  const rawSiteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXTAUTH_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : 'http://localhost:3000');
+  const baseUrl = rawSiteUrl.startsWith('http') ? rawSiteUrl : `https://${rawSiteUrl}`;
 
   return {
     title: `Blog | ${brandName}`,
@@ -36,8 +39,6 @@ export default async function BlogListingPage({
   searchParams: Promise<{ page?: string; q?: string }>;
 }) {
   const domain = await getTenantDomain();
-  const headersList = await headers();
-  const hostname = headersList.get('host') || 'localhost';
   const { page = '1', q = '' } = await searchParams;
   
   // Safe page parsing and clamping
@@ -47,7 +48,7 @@ export default async function BlogListingPage({
   const limit = 12;
 
   // Fetch settings first to see if there's a custom limit, or just fetch all
-  const settings = await getCachedSettings(hostname);
+  const settings = await getCachedSettings();
   
   // Fetch blogs based on domain and a reasonable high limit for listing
   const allBlogs = await getCachedBlogs(domain, 500); // Pass domain

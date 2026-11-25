@@ -2,17 +2,13 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { Marquee } from '@/components/layout/Marquee';
 import { getCachedSettings } from '@/lib/data-fetching';
-import { headers } from 'next/headers';
 import { ScrollToTop } from '@/components/layout/ScrollToTop';
 import { MobileBottomNavbar } from '@/components/layout/MobileBottomNavbar';
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-  const headersList = await headers();
-  const hostname = headersList.get('host') || 'localhost';
-  
   let settings = null;
   try {
-    settings = await getCachedSettings(hostname);
+    settings = await getCachedSettings();
   } catch (error) {
     console.error('Failed to fetch settings:', error);
   }
