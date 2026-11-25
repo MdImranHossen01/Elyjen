@@ -17,7 +17,6 @@ import { generateOrganizationSchema } from "@/lib/seo";
 import FacebookPixel from "./components/FacebookPixel";
 import TikTokPixel from "./components/TikTokPixel";
 import SubscriptionBlocker from "./components/SubscriptionBlocker";
-import { headers } from "next/headers";
 import { getCachedSettings, getCachedCategories } from "@/lib/data-fetching";
 
 
@@ -75,15 +74,18 @@ function getGoogleFontsUrl(fonts: string[]) {
   return `https://fonts.googleapis.com/css2?${families.join('&')}&display=swap`;
 }
 
-export const dynamic = 'force-dynamic';
-
 export async function generateMetadata(): Promise<Metadata> {
-  const headersList = await headers();
-  const hostname = headersList.get('host') || 'localhost';
-  const baseUrl = `https://${hostname}`;
+  const rawSiteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXTAUTH_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : 'http://localhost:3000');
+  const baseUrl = rawSiteUrl.startsWith('http') ? rawSiteUrl : `https://${rawSiteUrl}`;
 
   try {
-    const settings = await getCachedSettings(hostname);
+    const settings = await getCachedSettings();
 
     if (!settings) throw new Error("No settings found");
 
@@ -145,14 +147,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const headersList = await headers();
-  const hostname = headersList.get('host') || 'localhost';
-  const pathname = headersList.get('x-pathname') || '';
   let settings: any = null;
   try {
     const [rawSettings, cachedCategories] = await Promise.all([
-      getCachedSettings(hostname),
-      getCachedCategories(hostname),
+      getCachedSettings(),
+      getCachedCategories(),
     ]);
     settings = rawSettings
       ? { ...rawSettings, categories: cachedCategories || [] }
@@ -175,18 +174,7 @@ export default async function RootLayout({
   // If sub is missing, default to not expired (allow access by default)
   const isExpired = sub ? (sub.status !== 'Active' || (sub.expiryDate && new Date(sub.expiryDate).getTime() < new Date().getTime())) : false;
 
-  // Allow admin and auth routes to bypass blocker so admin can login and fix the subscription
-  const isAdminRoute = pathname.toLowerCase().startsWith('/admin');
-  const isAuthRoute = 
-    pathname.toLowerCase().includes('/login') || 
-    pathname.toLowerCase().includes('/register') || 
-    pathname.toLowerCase().includes('/api/auth') ||
-    pathname.toLowerCase().includes('/forgot-password') ||
-    pathname.toLowerCase().includes('/reset-password');
-  
-  const isBypassRoute = isAdminRoute || isAuthRoute || pathname.toLowerCase().includes('system-design');
-
-  const showBlocker = isExpired && !isBypassRoute;
+  const showBlocker = isExpired;
 
   // Security Helper: Validate GA ID format (G-XXXX or UA-XXXX)
   const isValidGAId = (id?: string) => id ? /^(G-[A-Z0-9]+|UA-[0-9-]+)$/i.test(id) : false;

@@ -1,4 +1,7 @@
+"use client";
+
 import React from 'react';
+import { usePathname } from 'next/navigation';
 import { ShieldAlert, MessageCircle, Globe } from 'lucide-react';
 
 interface SubscriptionBlockerProps {
@@ -7,6 +10,18 @@ interface SubscriptionBlockerProps {
 }
 
 export default function SubscriptionBlocker({ brandName, expiryDate }: SubscriptionBlockerProps) {
+  const pathname = (usePathname() || '').toLowerCase();
+  const isAdminRoute = pathname.startsWith('/admin');
+  const isAuthRoute =
+    pathname.includes('/login') ||
+    pathname.includes('/register') ||
+    pathname.includes('/api/auth') ||
+    pathname.includes('/forgot-password') ||
+    pathname.includes('/reset-password');
+  const isBypassRoute = isAdminRoute || isAuthRoute || pathname.includes('system-design');
+
+  if (isBypassRoute) return null;
+
   return (
     <div className="fixed inset-0 z-[9999] bg-white flex items-center justify-center p-4 text-center">
       <div className="max-w-md w-full space-y-8 animate-in fade-in zoom-in duration-500">
