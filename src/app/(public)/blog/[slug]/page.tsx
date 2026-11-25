@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getCachedBlogBySlug, getCachedSettings } from '@/lib/data-fetching';
+import { getCachedBlogBySlug, getCachedBlogs, getCachedSettings } from '@/lib/data-fetching';
 import { getTenantDomain } from '@/lib/tenant';
 import { BlogDetailsSelector } from '@/components/templates/ServerRegistry';
 import { ViewTracker } from '@/components/common/ViewTracker';
@@ -27,6 +27,17 @@ async function getBlog(domain: string, slug: string) {
 }
 
 export const revalidate = 31536000;
+
+export async function generateStaticParams() {
+  try {
+    const blogs = await getCachedBlogs('elyjen.shop', 200);
+    return (blogs || [])
+      .filter((b: any) => b?.slug)
+      .map((b: any) => ({ slug: String(b.slug) }));
+  } catch {
+    return [];
+  }
+}
 
 export async function generateMetadata({ params }: BlogDetailProps): Promise<Metadata> {
   const { slug } = await params;

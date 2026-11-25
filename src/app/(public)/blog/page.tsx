@@ -3,6 +3,8 @@ import { getCachedBlogs, getCachedSettings } from '@/lib/data-fetching';
 import { getTenantDomain } from '@/lib/tenant';
 import { BlogListingSelector } from '@/components/templates/ServerRegistry';
 
+export const revalidate = 31536000;
+
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getCachedSettings();
   const brandName = settings?.brandName || 'ELYJEN';
@@ -33,13 +35,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function BlogListingPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string; q?: string }>;
-}) {
+export default async function BlogListingPage() {
   const domain = await getTenantDomain();
-  const { page = '1', q = '' } = await searchParams;
+  const page = '1';
+  const q = '';
   
   // Safe page parsing and clamping
   const parsedPage = parseInt(page, 10);
