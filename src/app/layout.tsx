@@ -199,7 +199,6 @@ export default async function RootLayout({
         {googleFontsUrl && <link rel="stylesheet" href={googleFontsUrl} />}
         <link rel="preload" as="image" href="/assets/login_banner_v2.jpg" />
         <link rel="preload" as="image" href="/assets/register_banner_v2.jpg" />
-        <link rel="preload" as="image" href="/assets/forgetpassrod.webp" />
       </head>
       <body
         className="antialiased min-h-full flex flex-col overflow-x-hidden font-sans"
